@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maison Clo — Tienda de Ropa</title>
+  <link rel="stylesheet" href="../styles/global.css">
+  <link rel="stylesheet" href="../styles/store.css">
+</head>
+<body>
+
+<!-- ══ WEB COMPONENT: product-card ══════════════════════════════════════════ -->
+<template id="tpl-product-card">
+  <div class="pc-wrap">
+    <div class="pc-img-wrap">
+      <img class="pc-img" alt="">
+    </div>
+    <div class="pc-body">
+      <div class="pc-cat"></div>
+      <div class="pc-name"></div>
+      <div class="pc-price"></div>
+    </div>
+    <div class="pc-footer">
+      <button class="btn btn-outline btn-sm pc-btn-detail pc-btn-detail">Ver detalle</button>
+      <button class="btn btn-primary btn-sm pc-btn-cart">+ Carrito</button>
+    </div>
+  </div>
+</template>
+
+<!-- ══ AUTH MODAL ═════════════════════════════════════════════════════════════ -->
+<div id="auth-modal" style="display:none">
+  <div class="modal-backdrop" style="position:fixed;inset:0;background:rgba(26,22,18,0.55);z-index:2000;display:flex;align-items:center;justify-content:center;padding:1rem;animation:fadeIn .2s ease">
+    <div class="modal-box" style="max-width:400px">
+      <!-- Tabs -->
+      <div style="display:flex;border-bottom:1px solid var(--border)">
+        <button id="tab-login" onclick="switchAuthTab('login')" style="flex:1;padding:1rem;border:none;background:none;font-family:var(--font-body);font-size:14px;font-weight:500;cursor:pointer;border-bottom:2px solid var(--ink);color:var(--ink)">Iniciar sesión</button>
+        <button id="tab-register" onclick="switchAuthTab('register')" style="flex:1;padding:1rem;border:none;background:none;font-family:var(--font-body);font-size:14px;cursor:pointer;border-bottom:2px solid transparent;color:var(--warm-gray)">Registrarse</button>
+      </div>
+
+      <!-- Login form -->
+      <div id="auth-login-form" style="padding:1.5rem;display:flex;flex-direction:column;gap:1rem">
+        <div class="form-group">
+          <label class="form-label">Correo electrónico</label>
+          <input class="form-input" id="li-email" type="email" placeholder="tu@email.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contraseña</label>
+          <input class="form-input" id="li-pass" type="password" placeholder="••••••">
+        </div>
+        <button class="btn btn-primary" onclick="doLogin()" style="width:100%;justify-content:center">Entrar</button>
+        <button class="btn btn-ghost" onclick="closeAuthModal()" style="width:100%;justify-content:center">Cancelar</button>
+      </div>
+
+      <!-- Register form -->
+      <div id="auth-register-form" style="padding:1.5rem;display:none;flex-direction:column;gap:1rem">
+        <div class="form-group">
+          <label class="form-label">Nombre completo *</label>
+          <input class="form-input" id="rg-name" placeholder="Tu nombre">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Correo electrónico *</label>
+          <input class="form-input" id="rg-email" type="email" placeholder="tu@email.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contraseña *</label>
+          <input class="form-input" id="rg-pass" type="password" placeholder="Mínimo 6 caracteres">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirmar contraseña *</label>
+          <input class="form-input" id="rg-pass2" type="password" placeholder="Repite tu contraseña">
+        </div>
+        <button class="btn btn-primary" onclick="doRegister()" style="width:100%;justify-content:center">Crear cuenta</button>
+        <button class="btn btn-ghost" onclick="closeAuthModal()" style="width:100%;justify-content:center">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ HEADER ════════════════════════════════════════════════════════════════ -->
+<header class="store-header">
+  <div class="header-inner">
+    <a href="#" class="store-logo" onclick="showHome()">Maison Clo</a>
+    <div class="header-right">
+      <a href="../admin/index.html" style="font-size:13px;color:var(--warm-gray);text-decoration:none">Admin</a>
+      <!-- Guest buttons -->
+      <div id="header-guest" style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="openAuthModal('login')">Iniciar sesión</button>
+        <button class="btn btn-primary btn-sm" onclick="openAuthModal('register')">Registrarse</button>
+      </div>
+      <!-- Logged-in user -->
+      <div id="header-user" style="display:none;align-items:center;gap:10px">
+        <span id="header-username" style="font-size:13px;color:var(--warm-gray)"></span>
+        <button class="btn btn-ghost btn-sm" onclick="doLogout()">Salir</button>
+      </div>
+      <button class="cart-btn" onclick="openCart()">
+        🛍 Carrito <span class="cart-count" id="cart-count">0</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ══ HOME VIEW ══════════════════════════════════════════════════════════════ -->
+<div id="view-home">
+  <!-- Hero -->
+  <section class="store-hero">
+    <div class="hero-content">
+      <h1>Nueva Temporada</h1>
+      <p>Prendas con carácter. Diseñadas para durar.</p>
+      <button class="btn btn-outline" style="color:var(--cream);border-color:rgba(245,240,232,0.3)" onclick="document.querySelector('.filters-bar').scrollIntoView({behavior:'smooth'})">
+        Explorar colección
+      </button>
+    </div>
+  </section>
+
+  <!-- Filters -->
+  <div class="filters-bar">
+    <input class="search-input" type="search" id="search-input" placeholder="Buscar productos…" oninput="filterProducts()">
+    <div class="category-filters" id="category-filters"></div>
+  </div>
+
+  <!-- Grid -->
+  <section class="products-section">
+    <div class="results-count" id="results-count"></div>
+    <div class="products-grid" id="products-grid"></div>
+  </section>
+</div>
+
+<!-- ══ PRODUCT DETAIL VIEW ════════════════════════════════════════════════════ -->
+<div id="view-detail">
+  <div class="detail-wrap" id="detail-wrap" style="display:block">
+    <div style="margin-bottom:1.5rem">
+      <button class="btn btn-ghost" onclick="showHome()" style="padding-left:0">← Volver a la tienda</button>
+    </div>
+    <div class="detail-inner">
+      <div class="detail-img-wrap">
+        <img id="detail-img" src="" alt="">
+      </div>
+      <div class="detail-info">
+        <div class="detail-cat" id="detail-cat"></div>
+        <h2 class="detail-name" id="detail-name"></h2>
+        <div class="detail-price" id="detail-price"></div>
+        <p class="detail-desc" id="detail-desc"></p>
+        <div class="detail-actions">
+          <button class="btn btn-primary" id="detail-cart-btn">+ Agregar al carrito</button>
+          <button class="btn btn-outline" onclick="showHome()">← Seguir comprando</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CART PANEL ════════════════════════════════════════════════════════════ -->
+<div id="cart-modal" class="cart-modal" style="display:none">
+  <div class="cart-overlay" onclick="closeCart()"></div>
+  <div class="cart-panel">
+    <div class="cart-header">
+      <h3>Tu carrito</h3>
+      <button class="modal-close" onclick="closeCart()">×</button>
+    </div>
+    <div class="cart-items" id="cart-items-list"></div>
+    <div class="cart-footer">
+      <div class="cart-total">
+        <span class="label">Total</span>
+        <span class="value" id="cart-total-value">$0</span>
+      </div>
+
+      <!-- Buy button -->
+      <button class="btn btn-accent" id="btn-buy" style="width:100%;justify-content:center" onclick="showCheckoutForm()">
+        Comprar ahora
+      </button>
+
+      <!-- Checkout form -->
+      <form class="checkout-form" id="checkout-form">
+        <div style="border-top:1px solid var(--border);padding-top:1rem;margin-bottom:.25rem">
+          <p style="font-size:13px;font-weight:500;margin-bottom:.75rem">Datos de entrega</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Número de identificación *</label>
+          <input class="form-input" id="co-id" placeholder="1234567890">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nombre completo *</label>
+          <input class="form-input" id="co-name" placeholder="Tu nombre">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dirección *</label>
+          <input class="form-input" id="co-address" placeholder="Calle 123 # 45-67, Bogotá">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Teléfono *</label>
+          <input class="form-input" id="co-phone" placeholder="300 123 4567" type="tel">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Correo electrónico *</label>
+          <input class="form-input" id="co-email" placeholder="tu@email.com" type="email">
+        </div>
+        <button class="btn btn-accent" type="button" style="width:100%;justify-content:center;margin-top:.25rem" onclick="placeOrder()">
+          Confirmar pedido
+        </button>
+        <button class="btn btn-ghost" type="button" style="width:100%;justify-content:center" onclick="hideCheckoutForm()">
+          Volver al carrito
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FOOTER ════════════════════════════════════════════════════════════════ -->
+<footer class="store-footer">
+  <strong>Maison Clo</strong> — Todos los derechos reservados &copy; 2025
+</footer>
+
+<div id="toast-container"></div>
+
+<script src="../components/store.js"></script>
+<script>
+// ── Web Component: product-card ─────────────────────────────────────────────
+class ProductCard extends HTMLElement {
+  connectedCallback() {
+    const tpl = document.getElementById('tpl-product-card');
+    const clone = tpl.content.cloneNode(true);
+    this.appendChild(clone);
+    this._render();
+  }
+  _render() {
+    const p   = JSON.parse(this.getAttribute('data-product') || '{}');
+    const cat = JSON.parse(this.getAttribute('data-cat') || '{}');
+    this.querySelector('.pc-img').src = p.image || '';
+    this.querySelector('.pc-img').alt = p.name || '';
+    this.querySelector('.pc-cat').textContent = cat.name || '';
+    this.querySelector('.pc-name').textContent = p.name || '';
+    this.querySelector('.pc-price').textContent = formatPrice(p.price);
+    this.querySelector('.pc-btn-detail').addEventListener('click', () => showDetail(p.id));
+    this.querySelector('.pc-btn-cart').addEventListener('click', (e) => {
+      e.stopPropagation();
+      addToCart(p);
+    });
+    this.querySelector('.pc-wrap').addEventListener('click', () => showDetail(p.id));
+  }
+}
+customElements.define('product-card', ProductCard);
+
+// ── Auth UI ──────────────────────────────────────────────────────────────────
+function openAuthModal(tab = 'login') {
+  document.getElementById('auth-modal').style.display = '';
+  switchAuthTab(tab);
+}
+function closeAuthModal() {
+  document.getElementById('auth-modal').style.display = 'none';
+  ['li-email','li-pass','rg-name','rg-email','rg-pass','rg-pass2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+}
+function switchAuthTab(tab) {
+  const isLogin = tab === 'login';
+  document.getElementById('auth-login-form').style.display = isLogin ? 'flex' : 'none';
+  document.getElementById('auth-register-form').style.display = isLogin ? 'none' : 'flex';
+  document.getElementById('tab-login').style.borderBottomColor = isLogin ? 'var(--ink)' : 'transparent';
+  document.getElementById('tab-login').style.color = isLogin ? 'var(--ink)' : 'var(--warm-gray)';
+  document.getElementById('tab-register').style.borderBottomColor = isLogin ? 'transparent' : 'var(--ink)';
+  document.getElementById('tab-register').style.color = isLogin ? 'var(--warm-gray)' : 'var(--ink)';
+}
+
+function doLogin() {
+  const email = document.getElementById('li-email').value.trim();
+  const pass  = document.getElementById('li-pass').value;
+  if (!email || !pass) { toast('Completa todos los campos', 'error'); return; }
+  const result = Users.login(email, pass);
+  if (!result.ok) { toast(result.msg, 'error'); return; }
+  Session.set(result.user);
+  updateAuthHeader();
+  closeAuthModal();
+  toast(`¡Bienvenida, ${result.user.name}!`, 'success');
+}
+
+function doRegister() {
+  const name  = document.getElementById('rg-name').value.trim();
+  const email = document.getElementById('rg-email').value.trim();
+  const pass  = document.getElementById('rg-pass').value;
+  const pass2 = document.getElementById('rg-pass2').value;
+  if (!name || !email || !pass || !pass2) { toast('Completa todos los campos', 'error'); return; }
+  if (!email.includes('@')) { toast('Correo electrónico inválido', 'error'); return; }
+  if (pass.length < 6) { toast('La contraseña debe tener mínimo 6 caracteres', 'error'); return; }
+  if (pass !== pass2) { toast('Las contraseñas no coinciden', 'error'); return; }
+  const result = Users.register({ name, email, password: pass });
+  if (!result.ok) { toast(result.msg, 'error'); return; }
+  Session.set(result.user);
+  updateAuthHeader();
+  closeAuthModal();
+  toast(`¡Cuenta creada! Bienvenida, ${result.user.name} 🎉`, 'success');
+}
+
+function doLogout() {
+  Session.clear();
+  updateAuthHeader();
+  toast('Sesión cerrada');
+}
+
+function updateAuthHeader() {
+  const user = Session.get();
+  document.getElementById('header-guest').style.display = user ? 'none' : 'flex';
+  document.getElementById('header-user').style.display  = user ? 'flex' : 'none';
+  if (user) document.getElementById('header-username').textContent = user.name;
+}
+
+// ── State ───────────────────────────────────────────────────────────────────
+let activeCategory = 'all';
+
+// ── Init ────────────────────────────────────────────────────────────────────
+function init() {
+  renderCategoryFilters();
+  filterProducts();
+  updateCartCount();
+  updateAuthHeader();
+  showHome();
+}
+
+// ── Views ───────────────────────────────────────────────────────────────────
+function showHome() {
+  document.getElementById('view-home').style.display = '';
+  document.getElementById('view-detail').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showDetail(id) {
+  const p = Products.getById(id);
+  if (!p) return;
+  const cats = Categories.getAll();
+  const cat = cats.find(c => c.id === p.category);
+  document.getElementById('detail-img').src = p.image || '';
+  document.getElementById('detail-img').alt = p.name;
+  document.getElementById('detail-cat').textContent = cat?.name || '';
+  document.getElementById('detail-name').textContent = p.name;
+  document.getElementById('detail-price').textContent = formatPrice(p.price);
+  document.getElementById('detail-desc').textContent = p.description || '';
+  document.getElementById('detail-cart-btn').onclick = () => addToCart(p);
+  document.getElementById('view-home').style.display = 'none';
+  document.getElementById('view-detail').style.display = '';
+  window.scrollTo({ top: 0 });
+}
+
+// ── Filters ─────────────────────────────────────────────────────────────────
+function renderCategoryFilters() {
+  const cats = Categories.getAll();
+  const el = document.getElementById('category-filters');
+  const allPill = `<button class="cat-pill active" data-cat="all" onclick="setCat('all')">Todos</button>`;
+  const pills = cats.map(c =>
+    `<button class="cat-pill" data-cat="${c.id}" onclick="setCat('${c.id}')">${c.name}</button>`
+  ).join('');
+  el.innerHTML = allPill + pills;
+}
+
+function setCat(id) {
+  activeCategory = id;
+  document.querySelectorAll('.cat-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.cat === id);
+  });
+  filterProducts();
+}
+
+function filterProducts() {
+  const query = document.getElementById('search-input').value.toLowerCase().trim();
+  const all = Products.getAll();
+  const cats = Categories.getAll();
+  const filtered = all.filter(p => {
+    const matchCat = activeCategory === 'all' || p.category === activeCategory;
+    const matchQ   = !query || p.name.toLowerCase().includes(query) || (p.description || '').toLowerCase().includes(query);
+    return matchCat && matchQ;
+  });
+
+  const grid = document.getElementById('products-grid');
+  document.getElementById('results-count').textContent =
+    `${filtered.length} producto${filtered.length !== 1 ? 's' : ''}`;
+
+  if (!filtered.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:3rem 0;color:var(--warm-gray)">
+      <p style="font-size:1.5rem;margin-bottom:.5rem">🔍</p>
+      <p>No se encontraron productos</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = '';
+  filtered.forEach(p => {
+    const cat = cats.find(c => c.id === p.category) || {};
+    const el = document.createElement('product-card');
+    el.setAttribute('data-product', JSON.stringify(p));
+    el.setAttribute('data-cat', JSON.stringify(cat));
+    grid.appendChild(el);
+  });
+}
+
+// ── Cart ─────────────────────────────────────────────────────────────────────
+function addToCart(product) {
+  Cart.add(product);
+  updateCartCount();
+  toast(`"${product.name}" añadido al carrito`, 'success');
+}
+
+function updateCartCount() {
+  const n = Cart.count();
+  document.getElementById('cart-count').textContent = n;
+}
+
+function openCart() {
+  renderCartItems();
+  document.getElementById('cart-modal').style.display = 'flex';
+}
+
+function closeCart() {
+  document.getElementById('cart-modal').style.display = 'none';
+  hideCheckoutForm();
+}
+
+function renderCartItems() {
+  const items = Cart.getAll();
+  const el = document.getElementById('cart-items-list');
+  const emptyState = `<div style="text-align:center;padding:2rem;color:var(--warm-gray)">
+    <p style="font-size:2rem;margin-bottom:.5rem">🛍</p>
+    <p>Tu carrito está vacío</p>
+  </div>`;
+
+  if (!items.length) { el.innerHTML = emptyState; }
+  else {
+    el.innerHTML = items.map(i => `
+      <div class="cart-item">
+        <img src="${i.image || ''}" alt="${i.name}" onerror="this.src=''">
+        <div class="cart-item-info">
+          <div class="cart-item-name">${i.name}</div>
+          <div class="cart-item-price">${formatPrice(i.price)}</div>
+          <div class="cart-item-qty">Cantidad: ${i.qty || 1}</div>
+        </div>
+        <button class="cart-remove" onclick="removeFromCart('${i.id}')">×</button>
+      </div>`).join('');
+  }
+  document.getElementById('cart-total-value').textContent = formatPrice(Cart.total());
+  document.getElementById('btn-buy').style.display = items.length ? '' : 'none';
+}
+
+function removeFromCart(id) {
+  Cart.remove(id);
+  updateCartCount();
+  renderCartItems();
+  toast('Producto eliminado del carrito');
+}
+
+// ── Checkout ─────────────────────────────────────────────────────────────────
+function showCheckoutForm() {
+  if (!Cart.count()) { toast('Tu carrito está vacío', 'error'); return; }
+  document.getElementById('checkout-form').classList.add('visible');
+  document.getElementById('btn-buy').style.display = 'none';
+}
+
+function hideCheckoutForm() {
+  document.getElementById('checkout-form').classList.remove('visible');
+  if (Cart.count()) document.getElementById('btn-buy').style.display = '';
+}
+
+function placeOrder() {
+  const idNumber = document.getElementById('co-id').value.trim();
+  const name     = document.getElementById('co-name').value.trim();
+  const address  = document.getElementById('co-address').value.trim();
+  const phone    = document.getElementById('co-phone').value.trim();
+  const email    = document.getElementById('co-email').value.trim();
+
+  if (!idNumber || !name || !address || !phone || !email) {
+    toast('Por favor completa todos los campos', 'error');
+    return;
+  }
+  if (!email.includes('@')) { toast('Correo electrónico inválido', 'error'); return; }
+
+  const order = Orders.add({
+    customer: { idNumber, name, address, phone, email },
+    items: Cart.getAll(),
+    total: Cart.total(),
+  });
+
+  Cart.clear();
+  updateCartCount();
+  closeCart();
+
+  // Reset form
+  ['co-id','co-name','co-address','co-phone','co-email'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+
+  toast(`¡Pedido confirmado! #${order.id.slice(-6).toUpperCase()}`, 'success');
+  showHome();
+}
+
+init();
+</script>
+</body>
+</html>

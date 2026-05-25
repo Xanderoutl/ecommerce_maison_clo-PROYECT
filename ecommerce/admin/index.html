@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Maison Clo</title>
+  <link rel="stylesheet" href="../styles/global.css">
+  <link rel="stylesheet" href="../styles/admin.css">
+</head>
+<body>
+
+<!-- ══ LOGIN ══════════════════════════════════════════════════════════════ -->
+<div id="page-login" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <h1>Maison Clo</h1>
+      <p>Panel de Administración</p>
+    </div>
+    <form class="login-form" id="login-form">
+      <div class="form-group">
+        <label class="form-label">Correo electrónico</label>
+        <input class="form-input" type="email" id="login-email" placeholder="admin@mail.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contraseña</label>
+        <input class="form-input" type="password" id="login-password" placeholder="••••••" required>
+      </div>
+      <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;margin-top:.5rem">
+        Ingresar
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ══ DASHBOARD ══════════════════════════════════════════════════════════ -->
+<div id="page-dashboard" class="admin-layout" style="display:none">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <h1>Maison Clo</h1>
+      <span>Administración</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-link active" data-section="dashboard" onclick="navigate('dashboard')">
+        <span class="nav-icon">◈</span> Dashboard
+      </a>
+      <a class="nav-link" data-section="categories" onclick="navigate('categories')">
+        <span class="nav-icon">⊞</span> Categorías
+      </a>
+      <a class="nav-link" data-section="products" onclick="navigate('products')">
+        <span class="nav-icon">◉</span> Productos
+      </a>
+      <a class="nav-link" data-section="orders" onclick="navigate('orders')">
+        <span class="nav-icon">◎</span> Pedidos
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" id="sidebar-email"></div>
+      <button class="btn btn-outline btn-sm" onclick="logout()" style="width:100%;justify-content:center">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <h2 id="page-title">Dashboard</h2>
+      </div>
+      <div class="topbar-actions">
+        <a href="../store/index.html" target="_blank" class="btn btn-outline btn-sm">Ver tienda →</a>
+      </div>
+    </div>
+
+    <div class="admin-content">
+
+      <!-- ── Section: Dashboard ── -->
+      <section id="section-dashboard">
+        <div class="stats-grid" id="stats-grid"></div>
+        <div class="card">
+          <h3 style="font-size:1rem;margin-bottom:1rem">Últimos pedidos</h3>
+          <div id="recent-orders-table"></div>
+        </div>
+      </section>
+
+      <!-- ── Section: Categories ── -->
+      <section id="section-categories" style="display:none">
+        <div class="section-header">
+          <h3>Categorías</h3>
+          <button class="btn btn-primary" onclick="openCategoryModal()">+ Agregar categoría</button>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Descripción</th>
+                <th>Productos</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="categories-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── Section: Products ── -->
+      <section id="section-products" style="display:none">
+        <div class="section-header">
+          <h3>Productos</h3>
+          <button class="btn btn-primary" onclick="openProductModal()">+ Agregar producto</button>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Imagen</th>
+                <th>Código</th>
+                <th>Nombre</th>
+                <th>Categoría</th>
+                <th>Precio</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="products-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── Section: Orders ── -->
+      <section id="section-orders" style="display:none">
+        <div class="section-header">
+          <h3>Pedidos</h3>
+        </div>
+        <div id="orders-list"></div>
+      </section>
+
+      <!-- ── Section: Order Detail ── -->
+      <section id="section-order-detail" style="display:none">
+        <div class="section-header">
+          <h3>Detalle del Pedido</h3>
+          <button class="btn btn-outline btn-sm" onclick="navigate('orders')">← Volver a pedidos</button>
+        </div>
+        <div id="order-detail-content"></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="../components/store.js"></script>
+<script>
+// ── AUTH ────────────────────────────────────────────────────────────────────
+const ADMIN = { email: 'admin@mail.com', pass: '123456' };
+
+document.getElementById('login-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-password').value;
+  if (email === ADMIN.email && pass === ADMIN.pass) {
+    document.getElementById('page-login').style.display = 'none';
+    document.getElementById('page-dashboard').style.display = 'flex';
+    document.getElementById('sidebar-email').textContent = email;
+    navigate('dashboard');
+    toast('Bienvenido de nuevo', 'success');
+  } else {
+    toast('Credenciales incorrectas', 'error');
+  }
+});
+
+function logout() {
+  document.getElementById('page-dashboard').style.display = 'none';
+  document.getElementById('page-login').style.display = '';
+  toast('Sesión cerrada');
+}
+
+// ── NAVIGATION ──────────────────────────────────────────────────────────────
+const sections = ['dashboard','categories','products','orders','order-detail'];
+
+function navigate(name) {
+  sections.forEach(s => {
+    document.getElementById('section-' + s).style.display = s === name ? '' : 'none';
+  });
+  document.querySelectorAll('.nav-link').forEach(l => {
+    l.classList.toggle('active', l.dataset.section === name);
+  });
+  const titles = { dashboard:'Dashboard', categories:'Categorías', products:'Productos', orders:'Pedidos', 'order-detail':'Detalle de Pedido' };
+  document.getElementById('page-title').textContent = titles[name] || '';
+
+  if (name === 'dashboard')   renderDashboard();
+  if (name === 'categories')  renderCategories();
+  if (name === 'products')    renderProducts();
+  if (name === 'orders')      renderOrders();
+
+  // close sidebar on mobile
+  if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ── DASHBOARD ───────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const cats  = Categories.getAll();
+  const prods = Products.getAll();
+  const ords  = Orders.getAll();
+  const revenue = ords.reduce((s, o) => s + (o.total || 0), 0);
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card"><div class="label">Categorías</div><div class="value">${cats.length}</div></div>
+    <div class="stat-card"><div class="label">Productos</div><div class="value">${prods.length}</div></div>
+    <div class="stat-card"><div class="label">Pedidos</div><div class="value">${ords.length}</div></div>
+    <div class="stat-card"><div class="label">Ingresos</div><div class="value" style="font-size:1.4rem">${formatPrice(revenue)}</div></div>
+  `;
+
+  const recent = ords.slice(0, 5);
+  document.getElementById('recent-orders-table').innerHTML = recent.length
+    ? `<table class="data-table">
+        <thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Total</th><th></th></tr></thead>
+        <tbody>${recent.map(o => `
+          <tr>
+            <td><code style="font-size:12px">#${o.id.slice(-6)}</code></td>
+            <td>${o.customer.name}</td>
+            <td style="color:var(--warm-gray);font-size:13px">${formatDate(o.date)}</td>
+            <td><strong>${formatPrice(o.total)}</strong></td>
+            <td><button class="btn btn-ghost btn-sm" onclick="viewOrder('${o.id}')">Ver →</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`
+    : '<p style="color:var(--warm-gray);font-size:14px;padding:.5rem 0">Aún no hay pedidos.</p>';
+}
+
+// ── CATEGORIES ──────────────────────────────────────────────────────────────
+function renderCategories() {
+  const cats  = Categories.getAll();
+  const prods = Products.getAll();
+  const tbody = document.getElementById('categories-tbody');
+  if (!cats.length) {
+    tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><p>No hay categorías registradas.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = cats.map(c => {
+    const count = prods.filter(p => p.category === c.id).length;
+    return `<tr>
+      <td><strong>${c.name}</strong></td>
+      <td style="color:var(--warm-gray)">${c.description || '—'}</td>
+      <td><span class="badge badge-success">${count} producto${count !== 1 ? 's' : ''}</span></td>
+      <td><div class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="openCategoryModal('${c.id}')">Editar</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--error)" onclick="deleteCategory('${c.id}')">Eliminar</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function openCategoryModal(id) {
+  const cat = id ? Categories.getById(id) : null;
+  const body = `
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <div class="form-group">
+        <label class="form-label">Nombre *</label>
+        <input class="form-input" id="cat-name" value="${cat?.name || ''}" placeholder="Ej: Camisetas">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descripción</label>
+        <textarea class="form-textarea" id="cat-desc" placeholder="Breve descripción de la categoría">${cat?.description || ''}</textarea>
+      </div>
+    </div>`;
+  openModal(id ? 'Editar Categoría' : 'Nueva Categoría', body, () => {
+    const name = document.getElementById('cat-name').value.trim();
+    const description = document.getElementById('cat-desc').value.trim();
+    if (!name) { toast('El nombre es requerido', 'error'); return; }
+    if (id) { Categories.update(id, { name, description }); toast('Categoría actualizada', 'success'); }
+    else    { Categories.add({ name, description }); toast('Categoría creada', 'success'); }
+    closeModal(); renderCategories();
+  });
+}
+
+function deleteCategory(id) {
+  confirm('¿Eliminar esta categoría? Los productos asociados quedarán sin categoría.', () => {
+    Categories.delete(id);
+    toast('Categoría eliminada');
+    renderCategories();
+  });
+}
+
+// ── PRODUCTS ────────────────────────────────────────────────────────────────
+function renderProducts() {
+  const prods = Products.getAll();
+  const tbody = document.getElementById('products-tbody');
+  if (!prods.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><p>No hay productos registrados.</p></div></td></tr>`;
+    return;
+  }
+  const cats = Categories.getAll();
+  tbody.innerHTML = prods.map(p => {
+    const cat = cats.find(c => c.id === p.category);
+    return `<tr>
+      <td><img class="prod-img" src="${p.image || ''}" alt="${p.name}" onerror="this.src='data:image/svg+xml,<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;44&quot; height=&quot;44&quot;><rect width=&quot;44&quot; height=&quot;44&quot; fill=&quot;%23E0D8CC&quot;/></svg>'"></td>
+      <td><code style="font-size:12px">${p.code}</code></td>
+      <td><strong>${p.name}</strong><br><span style="font-size:12px;color:var(--warm-gray)">${p.description?.slice(0,40)}…</span></td>
+      <td>${cat ? `<span class="badge badge-warning">${cat.name}</span>` : '—'}</td>
+      <td><strong>${formatPrice(p.price)}</strong></td>
+      <td><div class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="openProductModal('${p.id}')">Editar</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--error)" onclick="deleteProduct('${p.id}')">Eliminar</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function openProductModal(id) {
+  const prod = id ? Products.getById(id) : null;
+  const cats = Categories.getAll();
+  const catOptions = cats.map(c =>
+    `<option value="${c.id}" ${prod?.category === c.id ? 'selected' : ''}>${c.name}</option>`
+  ).join('');
+  const body = `
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="form-group">
+          <label class="form-label">Código *</label>
+          <input class="form-input" id="prod-code" value="${prod?.code || ''}" placeholder="CAM-001">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Categoría *</label>
+          <select class="form-select" id="prod-cat">
+            <option value="">Seleccionar…</option>${catOptions}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nombre *</label>
+        <input class="form-input" id="prod-name" value="${prod?.name || ''}" placeholder="Nombre del producto">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="form-group">
+          <label class="form-label">Precio (COP) *</label>
+          <input class="form-input" type="number" id="prod-price" value="${prod?.price || ''}" placeholder="89000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">URL de imagen</label>
+          <input class="form-input" id="prod-image" value="${prod?.image || ''}" placeholder="https://...">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descripción</label>
+        <textarea class="form-textarea" id="prod-desc">${prod?.description || ''}</textarea>
+      </div>
+    </div>`;
+  openModal(id ? 'Editar Producto' : 'Nuevo Producto', body, () => {
+    const code  = document.getElementById('prod-code').value.trim();
+    const name  = document.getElementById('prod-name').value.trim();
+    const cat   = document.getElementById('prod-cat').value;
+    const price = parseFloat(document.getElementById('prod-price').value);
+    const image = document.getElementById('prod-image').value.trim();
+    const description = document.getElementById('prod-desc').value.trim();
+    if (!code || !name || !cat || !price) { toast('Completa los campos requeridos', 'error'); return; }
+    if (id) { Products.update(id, { code, name, category: cat, price, image, description }); toast('Producto actualizado', 'success'); }
+    else    { Products.add({ code, name, category: cat, price, image, description }); toast('Producto creado', 'success'); }
+    closeModal(); renderProducts();
+  });
+}
+
+function deleteProduct(id) {
+  confirm('¿Eliminar este producto permanentemente?', () => {
+    Products.delete(id);
+    toast('Producto eliminado');
+    renderProducts();
+  });
+}
+
+// ── ORDERS ──────────────────────────────────────────────────────────────────
+function renderOrders() {
+  const ords = Orders.getAll();
+  const el = document.getElementById('orders-list');
+  if (!ords.length) {
+    el.innerHTML = `<div class="card"><div class="empty-state"><p>Aún no hay pedidos realizados.</p></div></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="card" style="padding:0;overflow:hidden">
+    <table class="data-table">
+      <thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Email</th><th>Total</th><th></th></tr></thead>
+      <tbody>${ords.map(o => `
+        <tr>
+          <td><code style="font-size:12px">#${o.id.slice(-6).toUpperCase()}</code></td>
+          <td style="font-size:13px;color:var(--warm-gray)">${formatDate(o.date)}</td>
+          <td><strong>${o.customer.name}</strong><br><span style="font-size:12px;color:var(--warm-gray)">${o.customer.phone}</span></td>
+          <td style="font-size:13px">${o.customer.email}</td>
+          <td><strong>${formatPrice(o.total)}</strong></td>
+          <td><button class="btn btn-ghost btn-sm" onclick="viewOrder('${o.id}')">Detalle →</button></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function viewOrder(id) {
+  const o = Orders.getById(id);
+  if (!o) return;
+  navigate('order-detail');
+  document.getElementById('order-detail-content').innerHTML = `
+    <div class="card" style="margin-bottom:1.25rem">
+      <h4 style="font-size:1rem;margin-bottom:1.25rem;color:var(--warm-gray);text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-body)">Pedido #${o.id.slice(-6).toUpperCase()} · ${formatDate(o.date)}</h4>
+      <div class="order-detail-header">
+        <div class="order-detail-group"><div class="label">Cliente</div><div class="value">${o.customer.name}</div></div>
+        <div class="order-detail-group"><div class="label">Identificación</div><div class="value">${o.customer.idNumber}</div></div>
+        <div class="order-detail-group"><div class="label">Teléfono</div><div class="value">${o.customer.phone}</div></div>
+        <div class="order-detail-group"><div class="label">Email</div><div class="value">${o.customer.email}</div></div>
+        <div class="order-detail-group"><div class="label">Dirección</div><div class="value">${o.customer.address}</div></div>
+      </div>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="data-table">
+        <thead><tr><th>Imagen</th><th>Producto</th><th>Código</th><th>Precio unit.</th><th>Cant.</th><th>Subtotal</th></tr></thead>
+        <tbody>${o.items.map(i => `
+          <tr>
+            <td><img class="prod-img" src="${i.image||''}" alt="${i.name}"></td>
+            <td><strong>${i.name}</strong></td>
+            <td><code style="font-size:12px">${i.code||'—'}</code></td>
+            <td>${formatPrice(i.price)}</td>
+            <td>${i.qty||1}</td>
+            <td><strong>${formatPrice(i.price*(i.qty||1))}</strong></td>
+          </tr>`).join('')}
+          <tr>
+            <td colspan="5" style="text-align:right;font-weight:500;font-size:15px">Total</td>
+            <td><strong style="font-family:var(--font-display);font-size:1.1rem">${formatPrice(o.total)}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>`;
+}
+</script>
+</body>
+</html>
